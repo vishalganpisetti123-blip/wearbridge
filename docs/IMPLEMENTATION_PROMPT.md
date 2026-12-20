@@ -2,14 +2,16 @@
 
 Use this prompt for the next production-hardening pass on WearBridge.
 
+Use Figma and Refero as the main UI references. Reference the platform kits in Figma for components and round watch layouts. Use Refero flows to guide setup, recovery, and permission states. [Apple iOS UI kit](https://www.figma.com/community/file/1651309003795292092/ios-and-ipados-27) · [Wear OS kit](https://www.figma.com/community/file/1506418396052412186) · [Train Fitness setup](https://refero.design/flows/7173) · [Komoot Apple Health setup](https://refero.design/flows/8347)
+
 ---
 
-You are the senior mobile and Bluetooth engineer responsible for finishing WearBridge, a privacy-first bridge between a Wear OS watch and an iPhone. Work in both repositories:
+You are the senior mobile and Bluetooth engineer responsible for finishing WearBridge, a privacy-first bridge between a Wear OS watch and an iPhone. Keep both projects compatible.
 
-- iPhone app and supporting monorepo: `vishalganpisetti123-blip/wearbridge`
-- Wear OS companion: `vishalganpisetti123-blip/wearbridge-android`
+- Use `artifacts/wearos-ios` for the iPhone and Android phone app.
+- Use `wear-os` for the watch companion.
 
-Start by reading both repositories and `docs/BLE_PROTOCOL.md`. Preserve protocol version 1 unless you introduce backward-compatible version negotiation. Do not use simulated devices, random health values, placeholder telemetry, hardcoded users, or hidden cloud uploads.
+Start by reading both projects and `docs/BLE_PROTOCOL.md`. Preserve protocol version 1 unless you introduce backward-compatible version negotiation. Do not use simulated devices, random health values, placeholder telemetry, hardcoded users, or hidden cloud uploads.
 
 The shippable core must work as follows:
 
@@ -24,7 +26,7 @@ The shippable core must work as follows:
 9. Add release CI for TypeScript typecheck, Expo config validation, Android unit tests, lint, debug assembly, and signed release builds. Keep signing credentials outside Git.
 10. Improve accessibility, localization, empty/error states, privacy disclosures, app icons, bundle/application identifiers, semantic versioning, and store metadata. Do not claim features that are not operating on real hardware.
 
-Platform constraint: an ordinary iOS app cannot read notifications posted by other apps. Do not implement a fake “notification sync” toggle. Cross-app notification mirroring would require an accessory-side Apple Notification Center Service client plus system authorization and substantial compatibility testing; treat that as a separate research milestone and clearly label unsupported devices.
+The watch requests iPhone alerts through Apple Notification Center Service. Verify real delivery on each supported watch and iOS combination. Keep sharing opt-in.
 
 Before changing code, report the current behavior and gaps. Then implement the smallest complete vertical slice, run all available checks, and summarize exact files changed, real-device steps, unresolved hardware dependencies, security implications, and rollback instructions. Completion means the two physical-device apps interoperate; a green simulator-only build is not sufficient evidence.
 
@@ -40,3 +42,13 @@ Before changing code, report the current behavior and gaps. Then implement the s
 - Disconnecting either radio moves the UI to a disconnected state without deleting the saved watch.
 - No Android manifest permission grants SMS, contacts, phone-state, or location access.
 - No watch code contains a hardcoded remote API endpoint or background health upload.
+
+## Next feature milestone
+
+Extend notification coverage on both platforms.
+
+1. **iPhone.** Repeat the existing live alert tests after a Bluetooth interruption. Verify app filters, privacy settings and the behavior of removed alerts.
+2. **Android.** Add a user-enabled notification listener with per-app opt-in. Send only allowed previews over the active encrypted WearBridge link. Begin with live delivery during an active connection. Test removal, disconnect, denied access, and access revoked in system settings. [Android NotificationListenerService](https://developer.android.com/reference/android/service/notification/NotificationListenerService)
+3. **Privacy.** Keep previews in memory on the watch. Clear them when sharing stops or the active phone changes. Omit private text when the phone supplies a redacted preview. Keep notification contents out of logs, health snapshots, and remote storage.
+4. **Calls and WhatsApp.** Test whether incoming-call alerts arrive as notifications. Keep the first release read-only. Phone call audio and full WhatsApp chat require platform or app support outside the notification path. [Google Pixel Watch calls and texts](https://support.google.com/googlepixelwatch/answer/12674814)
+5. **Payments.** Use Google Wallet for tap-to-pay on the Pixel Watch. Keep card provisioning and transactions in Google Wallet. [Google Pixel Watch contactless payments](https://support.google.com/googlepixelwatch/answer/12661007)

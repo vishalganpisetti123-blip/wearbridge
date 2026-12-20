@@ -11,9 +11,11 @@
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "android": "expo run:android",
-    "ios": "expo run:ios",
-    "ios:device": "expo run:ios --device",
-    "ios:release": "expo run:ios --device --configuration Release"
+    "android:device": "expo run:android --device",
+    "android:release": "expo run:android --variant release --device",
+    "ios": "XCODE_XCCONFIG_FILE=\"$PWD/config/ios-deployment.xcconfig\" expo run:ios",
+    "ios:device": "pnpm run ios --device",
+    "ios:release": "pnpm run ios --device --configuration Release"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

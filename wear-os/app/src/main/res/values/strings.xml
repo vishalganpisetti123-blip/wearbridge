@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">wearbridge</string>
+    <string name="ble_channel_name">WearBridge connection</string>
+    <string name="ble_notification_title">WearBridge is ready</string>
+    <string name="ble_notification_text">Advertising to your iPhone over Bluetooth</string>
+    <string name="iphone_message_channel">iPhone alerts</string>
+    <string name="iphone_message_hidden">New iPhone message</string>
+    <string name="wifi_settings">Wi-Fi settings</string>
+    <string name="wifi_settings_unavailable">Wi-Fi settings are unavailable</string>
+</resources>
