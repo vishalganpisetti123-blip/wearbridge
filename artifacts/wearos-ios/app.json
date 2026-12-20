@@ -1,27 +1,41 @@
 {
   "expo": {
-    "name": "WearBridge - Wear OS for iOS",
+    "name": "WearBridge",
     "slug": "wearos-ios",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wearos-ios",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0b1526"
+      "backgroundColor": "#f5f5f7"
     },
     "ios": {
       "supportsTablet": false,
-      "infoPlist": {
-        "NSBluetoothAlwaysUsageDescription": "WearBridge uses Bluetooth to scan for and connect to your Wear OS watch.",
-        "NSBluetoothPeripheralUsageDescription": "WearBridge uses Bluetooth to connect to your Wear OS watch."
+      "appleTeamId": "VH29KRPFWB",
+      "entitlements": {
+        "com.apple.developer.healthkit": true
       },
-      "bundleIdentifier": "com.anonymous.wearos-ios"
+      "infoPlist": {
+        "NSCameraUsageDescription": "Use the camera while the WearBridge remote is open on this iPhone.",
+        "NSMicrophoneUsageDescription": "Include sound in videos recorded with the watch remote.",
+        "NSPhotoLibraryAddUsageDescription": "Save photos and videos taken with the watch remote to Photos.",
+        "NSBluetoothAlwaysUsageDescription": "WearBridge uses Bluetooth to scan for and connect to your Wear OS watch.",
+        "NSBluetoothPeripheralUsageDescription": "WearBridge uses Bluetooth to connect to your Wear OS watch.",
+        "NSHealthUpdateUsageDescription": "Export step counts and heart-rate readings from your WearBridge watch to Apple Health.",
+        "UIBackgroundModes": ["bluetooth-central"],
+        "NSAccessorySetupKitSupports": ["Bluetooth"],
+        "NSAccessorySetupBluetoothServices": ["7F510001-1B15-4F0D-9C6E-2D92F1D5C001"]
+      },
+      "bundleIdentifier": "com.vishalganpisetti.wearbridge"
     },
-    "android": {},
+    "android": {
+      "package": "com.vishalganpisetti.wearbridge",
+      "permissions": ["android.permission.BLUETOOTH_CONNECT"]
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },
@@ -32,8 +46,21 @@
           "origin": "https://replit.com/"
         }
       ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "neverForLocation": true,
+          "modes": ["central"],
+          "bluetoothAlwaysPermission": "WearBridge uses Bluetooth to connect to your Wear OS watch and receive health telemetry."
+        }
+      ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/with-compatible-android-splash.cjs",
+      "./plugins/with-ios-window-scene.cjs",
+      "./plugins/with-pod-minimum.cjs",
+      "./plugins/with-path-safe-ios-build-scripts.cjs"
     ],
     "experiments": {
       "typedRoutes": true,

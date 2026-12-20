@@ -1,383 +1,143 @@
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useEffect, useRef } from "react";
-import {
-  Animated,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { StatCard } from "@/components/StatCard";
-import { SectionHeader } from "@/components/SectionHeader";
-import { WatchCard } from "@/components/WatchCard";
-import { HeartRateChart } from "@/components/HeartRateChart";
-import { useColors } from "@/hooks/useColors";
+import { GlassSlider, ActivitySlider, type ActivitySection } from "@/components/ActivitySlider";
+import { Body, BridgeButton, BridgePage, Metric, Panel, SectionTitle, StatusLabel, palette } from "@/components/BridgeUI";
+import { HeartTrend } from "@/components/HeartTrend";
+import { StepChart } from "@/components/StepChart";
+import { WatchDial, WatchSummary } from "@/components/WatchSummary";
+import { appleBridge } from "@/bridge/apple";
 import { useWatch } from "@/context/WatchContext";
 
-export default function HomeScreen() {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const { devices, connectedDevice, syncDevice, isSyncing } = useWatch();
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(20)).current;
+export default function Dashboard() {
+  const { ready, connectedDevice, devices, pendingId, phase, bluetoothState, error, action, syncDevice, findWatch, connectDevice } = useWatch();
+  const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
+  const [section, setSection] = useState<ActivitySection>("Today");
+  const watch = connectedDevice ?? devices[0];
+  const pending = watch != null && pendingId === watch.id;
+  const label = connectedDevice ? "Connected" : !pending ? "Disconnected" :
+    phase === "reconnecting" ? "Reconnecting" : "Connecting";
+  const watchError = actionError?.id === watch?.id ? actionError?.message : null;
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: false }),
-      Animated.spring(slideAnim, { toValue: 0, tension: 80, friction: 10, useNativeDriver: false }),
-    ]).start();
-  }, []);
+  React.useEffect(() => setActionError(null), [connectedDevice?.id]);
 
-  const handleRefresh = async () => {
-    if (connectedDevice) {
-      if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      await syncDevice(connectedDevice.id);
-    }
-  };
-
-  const topPad = Platform.OS === "web" ? Math.max(insets.top, 67) : insets.top;
-  const bottomPad = Platform.OS === "web" ? 34 : 0;
+  function run(id: string, operation: (watchId: string) => Promise<void>) {
+    setActionError(null);
+    void operation(id).catch((failure: Error) => setActionError({ id, message: failure.message }));
+  }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Animated.View
-        style={[
-          styles.header,
-          {
-            paddingTop: topPad + 16,
-            backgroundColor: colors.background,
-            opacity: fadeAnim,
-          },
-        ]}
-      >
-        <View>
-          <Text style={[styles.greeting, { color: colors.mutedForeground }]}>
-            WearBridge
-          </Text>
-          <Text style={[styles.headline, { color: colors.foreground }]}>
-            {connectedDevice ? connectedDevice.name : "No Watch Connected"}
-          </Text>
-        </View>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: colors.primary }]}
-          onPress={() => router.push("/devices")}
-        >
-          <Feather name="plus" size={20} color="#fff" />
-        </TouchableOpacity>
-      </Animated.View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 120 + bottomPad }]}
-        refreshControl={
-          <RefreshControl
-            refreshing={isSyncing}
-            onRefresh={handleRefresh}
-            tintColor={colors.primary}
-          />
-        }
-      >
-        <Animated.View
-          style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
-        >
-          {connectedDevice ? (
-            <>
-              <View style={[styles.connectionBanner, { backgroundColor: colors.tealLight }]}>
-                <View style={[styles.connectedIndicator, { backgroundColor: colors.success }]} />
-                <Text style={[styles.connectedText, { color: colors.teal }]}>
-                  Connected to {connectedDevice.name}
-                </Text>
-                <Text style={[styles.batteryText, { color: colors.teal }]}>
-                  {connectedDevice.batteryLevel}%{" "}
-                  {connectedDevice.isCharging ? "⚡" : ""}
-                </Text>
-              </View>
-
-              <View style={[styles.hrCard, { backgroundColor: colors.navyDark }]}>
-                <View style={styles.hrHeader}>
-                  <View>
-                    <Text style={[styles.hrTitle, { color: "rgba(255,255,255,0.6)" }]}>
-                      Heart Rate
-                    </Text>
-                    <Text style={[styles.hrSub, { color: "rgba(255,255,255,0.4)" }]}>
-                      Live monitoring
-                    </Text>
-                  </View>
-                  <View style={[styles.liveChip, { backgroundColor: colors.destructive + "30" }]}>
-                    <View style={[styles.liveDot, { backgroundColor: colors.destructive }]} />
-                    <Text style={[styles.liveText, { color: colors.destructive }]}>LIVE</Text>
-                  </View>
-                </View>
-                <HeartRateChart heartRate={connectedDevice.heartRate} />
-              </View>
-
-              <View style={styles.statsGrid}>
-                <StatCard
-                  icon="trending-up"
-                  value={connectedDevice.steps.toLocaleString()}
-                  label="Steps"
-                  color={colors.primary}
-                  bgColor={colors.blueLight}
-                />
-                <StatCard
-                  icon="zap"
-                  value={connectedDevice.calories.toString()}
-                  unit="kcal"
-                  label="Calories"
-                  color="#f59e0b"
-                  bgColor="#fef3c7"
-                />
-              </View>
-
-              <View style={styles.statsGrid}>
-                <StatCard
-                  icon="map-pin"
-                  value={connectedDevice.distance.toString()}
-                  unit="km"
-                  label="Distance"
-                  color={colors.success}
-                  bgColor="#dcfce7"
-                />
-                <StatCard
-                  icon="moon"
-                  value={connectedDevice.sleepHours.toString()}
-                  unit="hrs"
-                  label="Sleep"
-                  color="#8b5cf6"
-                  bgColor="#ede9fe"
-                />
-              </View>
-
-              {connectedDevice.notifications.length > 0 && (
-                <View style={styles.section}>
-                  <SectionHeader
-                    title="Watch Notifications"
-                    action={`${connectedDevice.notifications.filter((n) => n.unread).length} unread`}
-                    onAction={() => router.push(`/watch/${connectedDevice.id}`)}
-                  />
-                  {connectedDevice.notifications.slice(0, 3).map((n) => (
-                    <View key={n.id} style={[styles.notifPreview, { backgroundColor: colors.card }]}>
-                      <View style={[styles.notifDot, { backgroundColor: n.unread ? colors.primary : "transparent" }]} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.notifApp, { color: colors.mutedForeground }]}>
-                          {n.app}
-                        </Text>
-                        <Text style={[styles.notifTitle, { color: colors.foreground }]} numberOfLines={1}>
-                          {n.title}
-                        </Text>
-                      </View>
-                      <Text style={[styles.notifTime, { color: colors.mutedForeground }]}>
-                        {n.time}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </>
-          ) : (
-            <View style={styles.emptyState}>
-              <View style={[styles.emptyIcon, { backgroundColor: colors.muted }]}>
-                <Feather name="watch" size={40} color={colors.mutedForeground} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-                No watch connected
-              </Text>
-              <Text style={[styles.emptyDesc, { color: colors.mutedForeground }]}>
-                Add your Wear OS watch to start syncing health data and notifications
-              </Text>
-              <TouchableOpacity
-                style={[styles.emptyBtn, { backgroundColor: colors.primary }]}
-                onPress={() => router.push("/devices")}
-              >
-                <Feather name="bluetooth" size={18} color="#fff" />
-                <Text style={styles.emptyBtnText}>Find Watches</Text>
-              </TouchableOpacity>
+    <BridgePage title="WearBridge">
+      {watch ? <WatchSummary watch={watch} status={label}
+        tone={connectedDevice ? "success" : pending ? "warning" : "neutral"}>
+        {connectedDevice
+          ? <View style={styles.actions}>
+            <View style={styles.action}>
+              <BridgeButton label="Sync now" icon="refresh-cw" busy={action === "SYNC_NOW"}
+                disabled={action !== null && action !== "SYNC_NOW"} onPress={() => run(watch.id, syncDevice)} />
             </View>
-          )}
-
-          {devices.length > 0 && (
-            <View style={styles.section}>
-              <SectionHeader
-                title="My Watches"
-                action="Manage"
-                onAction={() => router.push("/devices")}
-              />
-              {devices.map((d) => (
-                <WatchCard key={d.id} device={d} />
-              ))}
-            </View>
-          )}
-        </Animated.View>
-      </ScrollView>
-    </View>
+            {watch.compactCommands && <View style={styles.action}>
+              <BridgeButton label="Find watch" icon="bell" secondary busy={action === "FIND_WATCH"}
+                disabled={action !== null && action !== "FIND_WATCH"} onPress={() => run(watch.id, findWatch)} />
+            </View>}
+          </View>
+           : watch.needsPairing ? <>
+            <Body>The Bluetooth pairing changed. Pair again to keep syncing your saved watch.</Body>
+            <BridgeButton label="Repair pairing" icon="bluetooth" onPress={() => router.navigate("/devices")} />
+          </> : pendingId === null && bluetoothState === "enabled"
+            ? <BridgeButton label="Reconnect watch" icon="bluetooth" onPress={() => run(watch.id, connectDevice)} />
+            : <BridgeButton label="Manage connection" icon="bluetooth" onPress={() => router.navigate("/devices")} />}
+        {!watch.needsPairing && (watchError || error) && <Body error>{watchError ?? error}</Body>}
+      </WatchSummary> : <Panel>
+        {!ready ? <StatusLabel label="Loading saved watches" /> : <>
+          <View style={styles.pairing}>
+            <WatchDial size={198} />
+            <SectionTitle>Pair a Wear OS watch</SectionTitle>
+          </View>
+          <Body>Open WearBridge on your watch to get started.</Body>
+          <BridgeButton label="Find a watch" icon="watch" onPress={() => router.navigate("/devices")} />
+        </>}
+      </Panel>}
+      {watch && <ActivitySlider value={section} onChange={setSection} />}
+      {watch && section === "Controls" && <Controls />}
+      {section === "Today" && watch && <>
+        <Panel>
+          <StepChart key={watch.watchId} watch={watch} />
+          <View style={styles.metrics}>
+            <Metric label="Calories" icon="zap" value={watch.calories?.toLocaleString() ?? "—"}
+              unit={watch.calories != null ? "kcal" : undefined} />
+            <Metric label="Heart rate" icon="heart" value={watch.heartRate?.toLocaleString() ?? "—"}
+              unit={watch.heartRate != null ? "bpm" : undefined} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="View all metrics" style={styles.metricsLink}
+            onPress={() => router.push({ pathname: "/watch/[id]", params: { id: watch.id } })}>
+            <Text style={{color: palette.primary, fontSize: 16}}>All health data</Text>
+            <Feather name="chevron-right" size={18} color={palette.mutedForeground} />
+          </Pressable>
+        </Panel>
+        {watch.historySupported && <HeartTrend key={watch.watchId} watch={watch} chartOnly />}
+      </>}
+    </BridgePage>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-  },
-  greeting: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    marginBottom: 2,
-  },
-  headline: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-  },
-  addBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    gap: 16,
-  },
-  connectionBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  connectedIndicator: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  connectedText: {
-    flex: 1,
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
-  batteryText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-  },
-  hrCard: {
-    borderRadius: 20,
-    padding: 18,
-    gap: 16,
-  },
-  hrHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-  },
-  hrTitle: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-  },
-  hrSub: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    marginTop: 2,
-  },
-  liveChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  liveText: {
-    fontSize: 10,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 1,
-  },
-  statsGrid: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  section: {
-    gap: 10,
-  },
-  notifPreview: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-  },
-  notifDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  notifApp: {
-    fontSize: 11,
-    fontFamily: "Inter_500Medium",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  notifTitle: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
-  notifTime: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-  },
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: 40,
-    gap: 16,
-    paddingHorizontal: 20,
-  },
-  emptyIcon: {
-    width: 90,
-    height: 90,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-  },
-  emptyDesc: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-    lineHeight: 22,
-  },
-  emptyBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 16,
-    marginTop: 8,
-  },
-  emptyBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-  },
+  pairing: { alignItems: "center", gap: 18, paddingTop: 12 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  action: { flexGrow: 1, flexBasis: 116 },
+  metricsLink: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 44, marginVertical: -7 },
+  metrics: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.border, paddingVertical: 6, flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });
+
+const intervals = [15, 30, 60];
+const cameraModes = ["photo", "clip", "video"] as const;
+
+function Controls() {
+  const { connectedDevice: watch, action, latency, pingDevice, autoReconnect, interval,
+    setIntervalSeconds, phoneTool, appleAlertsRequested } = useWatch();
+  const [mode, setMode] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  function run(operation: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    void operation().catch((failure: Error) => setError(failure.message)).finally(() => setBusy(false));
+  }
+  return <>
+    <Panel>
+      <SectionTitle>Connection</SectionTitle>
+      <Body>{watch ? latency == null ? "Waiting for a response" : "Last response in " + latency + " ms"
+        : "Watch offline"} · Auto-reconnect {autoReconnect ? "on" : "off"}</Body>
+      <BridgeButton label="Check connection" icon="bluetooth" secondary disabled={!watch || !!action || busy}
+        onPress={() => watch && run(() => pingDevice(watch.id))} />
+      <Body>Sync interval while the app is open</Body>
+      <GlassSlider selected={intervals.indexOf(interval)} options={intervals.map(n => ({ label: n + " sec" }))}
+        onSelect={i => setIntervalSeconds(intervals[i])} />
+    </Panel>
+    {appleBridge && watch && <Panel>
+      <SectionTitle>iPhone alerts</SectionTitle>
+      <Body>{!appleAlertsRequested ? "Sharing is off" : watch.alertState === "on"
+        ? (watch.alertsReceived ?? 0) + " received this session" : "Check notification access in Settings."}</Body>
+      <BridgeButton label="Manage alerts" icon="bell" secondary onPress={() => router.navigate("/settings")} />
+      <Body>For playback and volume, open Music controls on the watch while audio plays on this iPhone.</Body>
+    </Panel>}
+    {error ? <Body error>{error}</Body> : null}
+    {appleBridge && watch?.phoneTools && <>
+      <Panel>
+        <SectionTitle>Camera remote</SectionTitle>
+        <GlassSlider selected={mode} options={[{ label: "Photo" }, { label: "10s clip" }, { label: "Video" }]}
+          onSelect={setMode} />
+        <Body>Keep the preview open. Use the watch shutter to capture and save to Photos.</Body>
+        <BridgeButton label="Open camera" icon="camera" disabled={busy} onPress={() => run(() => phoneTool(cameraModes[mode]))} />
+      </Panel>
+      <Panel>
+        <SectionTitle>Contacts</SectionTitle>
+        <Body>Choose a phone number to share with this watch. Up to 20 names and numbers stay until you disconnect.</Body>
+        <BridgeButton label="Share a number" icon="user-plus" secondary disabled={busy} onPress={() => run(() => phoneTool("number"))} />
+        <BridgeButton label="Clear shared numbers" icon="trash-2" secondary disabled={busy} onPress={() => run(() => phoneTool("clear"))} />
+      </Panel>
+    </>}
+  </>;
+}

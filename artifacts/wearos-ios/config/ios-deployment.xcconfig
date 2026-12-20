@@ -1,0 +1,2 @@
+// Match Expo SDK 54's deployment floor, including CocoaPods resource bundles.
+IPHONEOS_DEPLOYMENT_TARGET = 15.1

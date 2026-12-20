@@ -1,90 +1,90 @@
 const colors = {
   light: {
-    text: "#0f1117",
-    tint: "#00bcd4",
+    text: "#1d1d1f",
+    tint: "#0066cc",
 
-    background: "#f0f4f8",
-    foreground: "#0f1117",
+    background: "#f5f5f7",
+    foreground: "#1d1d1f",
 
     card: "#ffffff",
-    cardForeground: "#0f1117",
+    cardForeground: "#1d1d1f",
 
-    primary: "#006aff",
+    primary: "#0066cc",
     primaryForeground: "#ffffff",
 
-    secondary: "#e8f0fe",
-    secondaryForeground: "#1a3a6e",
+    secondary: "#eeeef0",
+    secondaryForeground: "#1d1d1f",
 
-    muted: "#e8edf5",
-    mutedForeground: "#6b7a99",
+    muted: "#e9e9eb",
+    mutedForeground: "#636366",
 
-    accent: "#00bcd4",
+    accent: "#0066cc",
     accentForeground: "#ffffff",
 
-    destructive: "#ef4444",
+    destructive: "#bc3032",
     destructiveForeground: "#ffffff",
 
-    border: "#dde3ed",
-    input: "#dde3ed",
+    border: "#d2d2d7",
+    input: "#d2d2d7",
 
-    success: "#22c55e",
+    success: "#197445",
     successForeground: "#ffffff",
 
-    warning: "#f59e0b",
+    warning: "#925008",
     warningForeground: "#ffffff",
 
     surface: "#ffffff",
-    surfaceSecondary: "#f7f9fc",
+    surfaceSecondary: "#f5f5f7",
 
     navyDark: "#0b1526",
-    teal: "#00bcd4",
+    teal: "#0066cc",
     tealLight: "#e0f7fa",
-    bluePrimary: "#006aff",
-    blueLight: "#e8f0fe",
+    bluePrimary: "#0066cc",
+    blueLight: "#eeeef0",
   },
 
   dark: {
-    text: "#f0f4f8",
-    tint: "#00bcd4",
+    text: "#f5f5f7",
+    tint: "#0066cc",
 
-    background: "#0b1526",
-    foreground: "#f0f4f8",
+    background: "#050b13",
+    foreground: "#f5f5f7",
 
-    card: "#112240",
-    cardForeground: "#f0f4f8",
+    card: "#152337",
+    cardForeground: "#f5f5f7",
 
-    primary: "#4a9eff",
-    primaryForeground: "#ffffff",
+    primary: "#91f2d8",
+    primaryForeground: "#09211b",
 
-    secondary: "#1a3a6e",
+    secondary: "#1d1d1f",
     secondaryForeground: "#aac4f8",
 
     muted: "#1a2a44",
-    mutedForeground: "#8b9dc8",
+    mutedForeground: "#aec0d3",
 
-    accent: "#00bcd4",
+    accent: "#0066cc",
     accentForeground: "#ffffff",
 
-    destructive: "#ef4444",
+    destructive: "#bc3032",
     destructiveForeground: "#ffffff",
 
-    border: "#1e3a5a",
+    border: "#d3f5ff2e",
     input: "#1e3a5a",
 
-    success: "#22c55e",
+    success: "#91f2d8",
     successForeground: "#ffffff",
 
-    warning: "#f59e0b",
+    warning: "#ffcb77",
     warningForeground: "#ffffff",
 
     surface: "#112240",
     surfaceSecondary: "#0d1d36",
 
     navyDark: "#070e1a",
-    teal: "#00bcd4",
+    teal: "#0066cc",
     tealLight: "#00303a",
     bluePrimary: "#4a9eff",
-    blueLight: "#1a3a6e",
+    blueLight: "#1d1d1f",
   },
 
   radius: 16,
